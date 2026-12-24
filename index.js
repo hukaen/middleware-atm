@@ -39,7 +39,7 @@ const checkCard = (req, res, next) => {
   console.log(number);
 
   if (!number) {
-    return res.status(403).json({ message: "kartaa uzuul" });
+    return res.status(400).json({ errorMessage: "Картаа үзүүл" });
   }
 
   const found = cards.find((card) => card.number === number);
@@ -57,16 +57,17 @@ const checkPin = (req, res, next) => {
   const { pin } = req.body;
 
   if (!pin) {
-    return res.status(403).json({ message: "pin code oo oruul" });
+    return res.status(400).json({ errorMessage: "Пин кодоо оруул" });
+  }
+
+  if (req.card.failedTryCount >= 3) {
+    return res.status(403).json({ errorMessage: "Карт түгжигдлээ" });
   }
 
   if (req.card.pin !== pin) {
-    if (req.card.failedTryCount >= 3) {
-      return res.status(403).json({ errorMessage: "Karta lock bolloo" });
-    }
     req.card.failedTryCount += 1;
     console.log("failedTryCount", req.card.failedTryCount);
-    return res.status(401).json({ errorMessage: "Pin buruu baina" });
+    return res.status(401).json({ errorMessage: "Пин код буруу байна" });
   }
 
   req.card.failedTryCount = 0;
@@ -78,10 +79,12 @@ const checkBalance = (req, res, next) => {
   const { amount } = req.body;
 
   if (!amount) {
-    return res.status(403).json({ message: "Hediig awah aa oruul" });
+    return res
+      .status(400)
+      .json({ errorMessage: "Мөнгөн дүн оруулаагүй байна" });
   }
 
-  if (req.card.balance < amount) {
+  if (Number(req.card.balance) < amount) {
     return res.status(400).json({ errorMessage: "Үлдэгдэл хүрэлцэхгүй байна" });
   }
 
@@ -89,10 +92,12 @@ const checkBalance = (req, res, next) => {
 };
 
 const checkAmount = (req, res, next) => {
-  const { amount } = req.body;
+  const amount = Number(req.body.amount);
 
   if (!amount) {
-    return res.status(403).json({ message: "Hediig awah aa oruul" });
+    return res
+      .status(400)
+      .json({ errorMessage: "Мөнгөн дүн оруулаагүй байна" });
   }
 
   if (amount <= 0) {
@@ -105,7 +110,8 @@ const checkAmount = (req, res, next) => {
 app.post("/balance", checkCard, checkPin, (req, res) => {
   console.log("failedTryCount", req.card.failedTryCount);
   return res.status(200).json({
-    message: `owner: ${req.card.owner}, balance: ${req.card.balance}`,
+    owner: req.card.owner,
+    balance: req.card.balance,
   });
 });
 
@@ -113,24 +119,25 @@ app.post(
   "/withdraw",
   checkCard,
   checkPin,
-  checkBalance,
   checkAmount,
+  checkBalance,
+
   (req, res) => {
-    const { amount } = req.body;
+    const amount = Number(req.body.amount);
     req.card.balance -= amount;
 
     return res.status(200).json({
-      message: `balance: ${req.card.balance}`,
+      balance: req.card.balance,
     });
   },
 );
 
 app.post("/deposit", checkCard, checkPin, checkAmount, (req, res) => {
-  const { amount } = req.body;
+  const amount = Number(req.body.amount);
   req.card.balance += amount;
 
   return res.status(200).json({
-    message: `balance: ${req.card.balance}`,
+    balance: req.card.balance,
   });
 });
 
