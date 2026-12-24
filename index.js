@@ -92,7 +92,7 @@ const checkBalance = (req, res, next) => {
 };
 
 const checkAmount = (req, res, next) => {
-  const amount = Number(req.body.amount);
+  const amount = req.body.amount;
 
   if (!amount) {
     return res
